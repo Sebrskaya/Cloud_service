@@ -4,6 +4,7 @@ target/
 *.iml
 .env
 *.log
+**/.env
 
 ### OS files ###
 .DS_Store
