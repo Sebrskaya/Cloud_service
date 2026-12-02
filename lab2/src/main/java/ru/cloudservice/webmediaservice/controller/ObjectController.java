@@ -18,6 +18,11 @@ import java.io.IOException;
 import java.util.Map;
 import java.util.UUID;
 
+import org.springframework.http.ResponseEntity;
+import software.amazon.awssdk.services.s3.model.GetObjectRequest;
+
+import software.amazon.awssdk.services.s3.model.DeleteObjectRequest;
+
 @RestController
 @RequestMapping("/api/buckets/{bucket}/objects")
 public class ObjectController {
@@ -65,6 +70,42 @@ public class ObjectController {
                 .stream()
                 .map(S3Object::key)//	Извлекает ключ каждого объекта и выводит их
                 .toList();//	Формирует список, который Spring вернёт в JSON
+    }
+
+    @GetMapping("/{key}")
+    public ResponseEntity<byte[]> download(
+            @PathVariable String bucket,
+            @PathVariable String key) {
+
+        var result = s3.getObjectAsBytes(
+                GetObjectRequest.builder()
+                        .bucket(bucket)
+                        .key(key)
+                        .build()
+        );
+
+        String type = result.response().contentType();
+
+        return ResponseEntity.ok()
+                .contentType(type == null
+                        ? MediaType.APPLICATION_OCTET_STREAM
+                        : MediaType.parseMediaType(type))
+                .body(result.asByteArray());
+    }
+
+
+    @DeleteMapping("/{key}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void delete(
+            @PathVariable String bucket,
+            @PathVariable String key) {
+
+        s3.deleteObject(
+                DeleteObjectRequest.builder()
+                        .bucket(bucket)
+                        .key(key)
+                        .build()
+        );
     }
 
 
