@@ -10,7 +10,7 @@ async function request(path: string, init: RequestInit = {}): Promise<Response> 
   const timeout = AbortSignal.timeout(60000);
   const signal = init.signal ? AbortSignal.any([init.signal, timeout]) : timeout;
   let response: Response;
-  try { response = await fetch(path, { ...init, signal }); }
+  try { response = await fetch(path, { ...init, signal }); }//центральная точка обращения к api
   catch (error) {
     if (init.signal?.aborted) throw error;
     throw new ApiError(0, timeout.aborted
@@ -41,19 +41,26 @@ async function list(path: string, signal?: AbortSignal): Promise<string[]> {
   if (!Array.isArray(value) || !value.every(item => typeof item === 'string')) throw new Error('Сервер вернул неожиданный формат списка.');
   return value;
 }
+//получаем бакеты
 export const listBuckets = (signal?: AbortSignal) => list('/api/buckets', signal);
+//список объектов в бакете
 export const listObjects = (bucket: string, signal?: AbortSignal) => list(bucketPath(bucket) + '/objects', signal);
+//создаём бакеты
 export async function createBucket(name: string) {
   await request('/api/buckets', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name }) });
 }
+//удаляем бакеты
 export async function deleteBucket(bucket: string) { await request(bucketPath(bucket), { method: 'DELETE' }); }
+//удаляем объект бакета
 export async function deleteObject(bucket: string, key: string) { await request(objectPath(bucket, key), { method: 'DELETE' }); }
+//загружаем объект в указанный бакет
 export async function uploadFile(bucket: string, file: File): Promise<UploadResult> {
   const data = new FormData(); data.append('file', file);
   const value = await json(await request(bucketPath(bucket) + '/objects', { method: 'POST', body: data }));
   if (!value || typeof value !== 'object' || !('bucket' in value) || !('key' in value) || typeof value.bucket !== 'string' || typeof value.key !== 'string') throw new Error('Неожиданный ответ загрузки. Обновите галерею: файл мог сохраниться.');
   return value as UploadResult;
 }
+//получаем файл из бакета
 export async function getFile(bucket: string, key: string, signal?: AbortSignal) {
   return (await request(objectPath(bucket, key), { signal })).blob();
 }
@@ -66,6 +73,7 @@ export function bucketProblem(name: string): string | undefined {
   if (!/^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$/.test(name) || name.includes('..') || name.includes('.-') || name.includes('-.') || /^(\d{1,3}\.){3}\d{1,3}$/.test(name))
     return 'Используйте 3–63 символа: строчные латинские буквы, цифры, точки и дефисы. Начало и конец — буква или цифра; имя не должно быть IP-адресом.';
 }
+//скачать файл
 export async function downloadFile(bucket: string, key: string) {
   const blob = await getFile(bucket, key);
   const url = URL.createObjectURL(blob);

@@ -42,6 +42,7 @@ export default function GalleryPage() {
   useEffect(() => {
     const controller = new AbortController();
     setBucketLoading(true); setBucketError('');
+    //список бакетов
     api.listBuckets(controller.signal).then(result => {
       if (controller.signal.aborted) return;
       setBuckets(result);
@@ -68,7 +69,7 @@ export default function GalleryPage() {
     const problem = api.bucketProblem(value);
     if (problem) { setFormError(problem); return; }
     await perform(async () => {
-      try { await api.createBucket(value); }
+      try { await api.createBucket(value); }//вызов функции создания бакета
       catch (error) { setFormError(api.errorMessage(error)); return; }
       setCreating(false); setName(''); setSelected(value);
       setBucketVersion(v => v + 1); notify('Бакет «' + value + '» создан.');
