@@ -36,6 +36,41 @@ async function json(response: Response): Promise<unknown> {
   try { return await response.json(); }
   catch { throw new Error('Сервер вернул некорректный JSON. Проверьте адрес API.'); }
 }
+export interface VisionLabel {
+  rus: string;
+  prob: number;
+  coord: [number, number, number, number];
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null;
+}
+
+function isVisionLabel(value: unknown): value is VisionLabel {
+  if (!isRecord(value) || typeof value.rus !== 'string' || !value.rus.trim()) return false;
+  if (typeof value.prob !== 'number' || !Number.isFinite(value.prob) || value.prob < 0 || value.prob > 1) return false;
+  const c = value.coord;
+  return Array.isArray(c) && c.length === 4 && c.every(Number.isFinite) && c[2] > c[0] && c[3] > c[1];
+}
+
+export async function recognizeObjects(bucket: string, key: string, signal: AbortSignal): Promise<VisionLabel[]> {
+  // Отправляем POST в Spring Boot с полным ключом фотографии.
+  const path = '/api/vision/' + encodeURIComponent(bucket) + '/' + encodeURIComponent(key) + '/recognize';
+  const response = await request(path, { method: 'POST', signal });
+  // Даже при HTTP 200 Vision может вернуть ошибку обработки изображения.
+  const data = await json(response);
+  const body = isRecord(data) && isRecord(data.body) ? data.body : undefined;
+  const result = Array.isArray(body?.multiobject_labels) ? body.multiobject_labels[0] : undefined;
+  if (!isRecord(result) || (result.status !== undefined && result.status !== 0)) {
+    throw new Error('Vision не вернул результат для этой фотографии. Попробуйте ещё раз.');
+  }
+  // Извлекаем объекты из labels первого изображения; пустой список допустим.
+  const labels = result.labels;
+  if (!Array.isArray(labels) || !labels.every(isVisionLabel)) {
+    throw new Error('Vision вернул некорректные данные об объектах.');
+  }
+  return labels;
+}
 async function list(path: string, signal?: AbortSignal): Promise<string[]> {
   const value = await json(await request(path, { signal }));
   if (!Array.isArray(value) || !value.every(item => typeof item === 'string')) throw new Error('Сервер вернул неожиданный формат списка.');

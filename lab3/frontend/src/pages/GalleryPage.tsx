@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { Cloud, FolderOpen, Plus, RefreshCw, Search, Trash2, Images, CircleAlert, X, Download, CheckCircle2 } from 'lucide-react';
+import { Cloud, FolderOpen, Plus, RefreshCw, Search, Trash2, Images, CircleAlert, X, CheckCircle2 } from 'lucide-react';
+import PhotoViewer from '../components/PhotoViewer';
 import * as api from '../api/media';
 import type { Notice, UploadItem } from '../types';
 import MediaCard from '../components/MediaCard';
@@ -148,7 +149,8 @@ export default function GalleryPage() {
     <div className="notifications" aria-live="polite">{notices.map(notice => <div className={'toast ' + notice.kind} key={notice.id}>{notice.kind === 'error' ? <CircleAlert size={20}/> : <CheckCircle2 size={20}/>}<span>{notice.text}</span><button className="icon-button" aria-label="Закрыть уведомление" onClick={() => setNotices(items => items.filter(item => item.id !== notice.id))}><X size={16}/></button></div>)}</div>
     {creating && <Modal title="Новый бакет" onClose={() => setCreating(false)} busy={busy}><form onSubmit={event => { event.preventDefault(); void create(); }}><p className="muted">Создайте отдельное пространство для фотографий. Имя должно быть уникальным в хранилище.</p><label className="field">Название бакета<input autoFocus placeholder="my-photo-collection" value={name} onChange={event => { setName(event.target.value); setFormError(''); }} disabled={busy} required minLength={3} maxLength={63}/></label><p className="field-hint">3–63 символа: a–z, цифры, дефисы и точки.</p>{formError && <p className="inline-error" role="alert">{formError}</p>}<div className="modal-actions"><button type="button" className="secondary" onClick={() => setCreating(false)} disabled={busy}>Отмена</button><button className="primary" disabled={busy}>{busy ? 'Создаём…' : 'Создать бакет'}</button></div></form></Modal>}
     {confirmation && <Modal title={confirmation.key !== undefined ? 'Удалить файл?' : 'Удалить бакет?'} onClose={() => setConfirmation(null)} busy={busy}><p className="delete-name">{confirmation.key !== undefined ? api.displayName(confirmation.key) : confirmation.bucket}</p><p className="muted">{confirmation.key !== undefined ? 'Файл будет удалён из хранилища. Это действие нельзя отменить в приложении.' : 'Можно удалить только пустой бакет. Перед удалением проверим, что в нём нет файлов.'}</p><div className="modal-actions"><button className="secondary" onClick={() => setConfirmation(null)} disabled={busy} autoFocus>Отмена</button><button className="danger" onClick={() => void remove()} disabled={busy}>{busy ? 'Проверяем и удаляем…' : 'Удалить'}</button></div></Modal>}
-    {viewer && <Modal title={api.displayName(viewer.key)} onClose={() => setViewer(null)} wide><img className="full-image" src={viewer.url} alt={api.displayName(viewer.key)}/><div className="modal-actions"><button className="secondary" disabled={busy} onClick={() => download(viewer.key)}><Download size={18}/> Скачать оригинал</button></div></Modal>}
+    {viewer && <PhotoViewer key={viewer.url} bucket={selected} objectKey={viewer.key} url={viewer.url}
+      busy={busy} onClose={() => setViewer(null)} onDownload={() => download(viewer.key)} />}
   </div>;
 }
 
