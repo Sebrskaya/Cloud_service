@@ -1,0 +1,15 @@
+.vision-frame { position: relative; margin-inline: auto; overflow: hidden; }
+.vision-frame img { display: block; width: 100%; height: auto; }
+.vision-box { position: absolute; border: 2px solid; pointer-events: none; }
+.vision-tag {
+  position: absolute;
+  z-index: 1;
+  padding: .15rem .4rem;
+  border-radius: 3px;
+  color: #141721;
+  font-size: .85rem;
+  line-height: 1.3rem;
+  font-weight: 650;
+}
+.vision-actions { margin: 0 0 1rem; flex-wrap: wrap; align-items: center; }
+.vision-toggle { display: inline-flex; gap: .45rem; align-items: center; margin-top: .75rem; }

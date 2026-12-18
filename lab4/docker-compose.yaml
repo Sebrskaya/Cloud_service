@@ -1,0 +1,37 @@
+# Бэкенд и фронтенд в отдельных контейнерах
+services:
+  backend:
+    build:
+      context: .
+    image: cloud-media-backend:lab2
+    # Ключи S3 беру из локального .env
+    env_file:
+      - .env
+    # Открываю только на localhost
+    ports:
+      - "127.0.0.1:${BACKEND_PORT:-8080}:8080"
+    # Проверяю, что сервис отвечает
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:8080/greeting"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 30s
+
+  frontend:
+    build:
+      context: ./frontend
+    image: cloud-media-frontend:lab2
+    # Открываю только на localhost
+    ports:
+      - "127.0.0.1:5173:80"
+    # Фронтенд запускается после бэкенда
+    depends_on:
+      backend:
+        condition: service_healthy
+    # Проверяю, что сервис отвечает
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1/"]
+      interval: 10s
+      timeout: 5s
+      retries: 3

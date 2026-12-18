@@ -1,0 +1,7 @@
+# Only Maven sources are sent to the backend build.
+**
+!pom.xml
+!src/
+!src/**
+**/.env
+**/.env.*

@@ -1,0 +1,23 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: cloud-media-backend
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: cloud-media-backend
+  template:
+    metadata:
+      labels:
+        app: cloud-media-backend
+    spec:
+      containers:
+        - name: backend
+          image: cloud-media-backend:lab4
+          imagePullPolicy: Never
+          ports:
+            - containerPort: 8080
+          envFrom:
+            - secretRef:
+                name: cloud-media-secrets

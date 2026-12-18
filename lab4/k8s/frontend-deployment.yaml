@@ -1,0 +1,22 @@
+apiVersion: apps/v1
+kind: Deployment
+
+metadata:
+  name: cloud-media-frontend
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: cloud-media-frontend
+  template:
+    metadata:
+      labels:
+        app: cloud-media-frontend
+    spec:
+      containers:
+        - name: frontend
+          image: cloud-media-frontend:lab4
+          imagePullPolicy: Never
+
+          ports:
+            - containerPort: 80
